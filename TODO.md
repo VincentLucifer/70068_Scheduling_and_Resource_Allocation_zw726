@@ -1,5 +1,18 @@
 # 70068 Coursework TODO
 
+## 提交记录：不要再带共同作者
+
+远程 `main` 的第一次提交末尾已被环境自动加上 `Co-authored-by: Cursor <cursoragent@cursor.com>`。仓库里没有 hook。作者名字和邮箱仍是自己的。这次不改历史，也不要强制推送。
+
+以后每次提交、推送之前检查 `git log -1`。说明里如果再出现这一行，先去掉再推。代码、报告、README、`output/` 里都不要写编辑器或生成式 AI。`TODO.md` 不要放进交给课程的 ZIP。
+
+代码和英文报告已经写好，用来对照实现，不是最终 PDF。
+
+- 算法：`tabu.py`。数据：`instance.py`。实验：`python run_experiments.py`。对拍：`python verify_tutorial.py`。
+- 报告：`REPORT.md`。运行记录：`output/`。图：`output/3.3/best_feasible.svg`。
+- 3.1 在 \(K=1000\) 得到总延误 188。3.2 最好是 158（\(\gamma=1\)，各个 \(L\)）。3.3 里 \(\lambda\ge 100\) 与 rejection 重合；从 EDD 出发、\(\lambda=100\) 得到 179。
+- 还没做：把 `REPORT.md` 导出成提交用 PDF，并按规格打 ZIP（代码、README、`output` 里的打印）。
+
 截止日期：**2026-11-18 19:00**。建议两人一组，单人评分相同。解答 PDF 用英文写。
 
 不推荐使用生成式 AI。算法按课件和 Tutorial 3 的规则实现，不另发明一套邻域。

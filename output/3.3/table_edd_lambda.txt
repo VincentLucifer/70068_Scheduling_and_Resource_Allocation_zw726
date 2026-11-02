@@ -1,0 +1,16 @@
+penalty from the earliest-due-date order, L=20, gamma=10, K=1000
+
+┌────────┬────────────────┬──────────────────┬───────────────────────┐
+│ lambda │ best tardiness │ first feasible k │ infeasible iterations │
+├────────┼────────────────┼──────────────────┼───────────────────────┤
+│    0.1 │              - │                - │             1001/1001 │
+│      1 │              - │                - │             1001/1001 │
+│     10 │              - │                - │             1001/1001 │
+│    100 │            179 │              502 │              502/1001 │
+│   1000 │            179 │              502 │              502/1001 │
+└────────┴────────────────┴──────────────────┴───────────────────────┘
+
+chosen lambda=100, the smallest weight in the x0 table that reaches a feasible schedule
+first feasible at k=502, tardiness=236
+best 179 at k=786
+schedule=[1 6 13 7 14 18 21 23 3 4 11 10 16 20 5 22 26 2 12 17 24 28 9 8 15 19 25 27 29 30 31]
