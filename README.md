@@ -1,20 +1,34 @@
-# 70068 tabu search
+# 70068 Scheduling and Resource Allocation
 
-Single-machine tabu search for \(1|\mathrm{prec}|\sum T_j\). Python 3.10 or newer, standard library only.
+Single-machine tabu search for `1|prec|sum T_j` on the 31-job workflow in the specification.
+
+Python 3.10 or newer. Standard library only; there is nothing to install.
+
+## Run
+
+From this directory:
 
 ```text
-python verify_tutorial.py
 python run_experiments.py
 ```
 
-`verify_tutorial.py` reproduces Problems 9, 10 and 11 of Tutorial 3, and a two-job check that separates the rejection method from the penalty method.
+That runs sections 3.1, 3.2 and 3.3. Each run writes one text file under `output/`. A line is one iteration: the index `k`, the schedule held at that iteration, and its total tardiness. Iteration 0 is the start. A run with limit `K` prints schedules 0 through `K`.
 
-`run_experiments.py` runs sections 3.1 to 3.3. It writes:
+## Where the code sits
 
-- `output/3.1/rejection_L20_gamma10_K10.txt`, `K100`, `K1000`: full trace of the rejection search. Each iteration prints the current schedule and its total tardiness, then every neighbour that was examined.
-- `output/3.2/grid_L*_gamma*.txt`: one line per iteration (schedule and cost), no neighbour dump.
-- `output/3.3/penalty_lambda*_K1000.txt` and `output/3.3/edd_lambda*_K1000.txt`.
-- `output/3.3/best_feasible.svg`: best feasible tardiness against iteration.
-- `output/summary.json`: costs, schedules and the iterations at which the feasible record improved.
+`instance.py` stores the processing times, the due dates, the precedence edges, and the forced initial schedule.
 
-`slot` in a trace is the 1-based index of the left position in an adjacent pair. `pair` is the unordered pair of job numbers. The discussion of the runs is in `REPORT.md`.
+`tabu.py` is the search. `tabu_search` receives those arrays together with the tabu length `L`, the threshold `gamma`, the iteration limit `K`, and a method, either `rejection` or `penalty`. The same file also builds a feasible start by Kahn's algorithm and the earliest-due-date order.
+
+`run_experiments.py` is the only place that chooses the settings used in sections 3.1 to 3.3.
+
+## What the output files are
+
+- `output/3.1/`: rejection with `L = 20` and `gamma = 10`, stopped at `K = 10`, `100` and `1000`. These logs also list every neighbour that was examined. `slot` is the 1-based position of the left job in an adjacent pair. `pair` is that pair of job numbers.
+- `output/3.2/`: the same rejection search over a grid of `gamma` and `L`, with `K = 1000`. One line per iteration. `output/3.2/table_gamma_L.txt` is the summary table.
+- `output/3.3/`: the penalty method at `lambda` equal to 0.1, 1, 10, 100 and 1000, first from the forced start and then from the earliest-due-date order. `best_feasible.svg` is the plot of best feasible tardiness against iteration. The two `table_*.txt` files are the summary tables.
+- `output/summary.json`: the costs and schedules collected from the logs.
+
+If a penalty run never visits a feasible schedule, the search record stays empty (`best_schedule=[-]`). The next line, marked `fallback=yes`, is a Kahn schedule handed back so the returned schedule is feasible. That line was not produced by the search.
+
+The discussion of these runs is in the submitted PDF.
