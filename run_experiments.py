@@ -326,7 +326,7 @@ def write_svg(series, path):
         parts.append(
             f'<text x="{x:.1f}" y="{top + plot_h + 20}" text-anchor="middle" font-size="12" fill="#333" font-family="{font}">{index}</text>'
         )
-    for colour, dash, (name, values) in zip(colours, dashes, series):
+    def polyline(colour, dash, values, stroke):
         points = []
         for index, value in enumerate(values):
             if value is None:
@@ -334,8 +334,20 @@ def write_svg(series, path):
             points.append(f"{x_of(index, len(values)):.1f},{y_of(value):.1f}")
         style = f' stroke-dasharray="{dash}"' if dash else ""
         parts.append(
-            f'<polyline fill="none" stroke="{colour}" stroke-width="2" stroke-linejoin="round"{style} points="{" ".join(points)}"/>'
+            f'<polyline fill="none" stroke="{colour}" stroke-width="{stroke}" '
+            f'stroke-linejoin="round" stroke-linecap="butt"{style} '
+            f'points="{" ".join(points)}"/>'
         )
+
+    # the dashed copy is identical to rejection; draw it first and thicker,
+    # then the solid line on top, so the dash does not hide rejection
+    styled = list(zip(colours, dashes, series))
+    for colour, dash, (_, values) in styled:
+        if dash:
+            polyline(colour, dash, values, 6)
+    for colour, dash, (_, values) in styled:
+        if not dash:
+            polyline(colour, dash, values, 2.4)
     box = f"{left},{top} {left + plot_w},{top} {left + plot_w},{top + plot_h} {left},{top + plot_h}"
     parts.append(f'<polygon fill="none" stroke="#333" points="{box}"/>')
     parts.append(
@@ -374,7 +386,7 @@ def write_svg(series, path):
         f'<text x="{note_x}" y="{note_y + 16}" text-anchor="middle" font-size="12" fill="#333" font-family="{font}">An infeasible swap adds 1000 and is never accepted, so the penalty search copies rejection.</text>'
     )
     parts.append(
-        f'<text x="{note_x}" y="{note_y + 32}" text-anchor="middle" font-size="12" fill="#333" font-family="{font}">The purple dash only shows that both copies are plotted.</text>'
+        f'<text x="{note_x}" y="{note_y + 32}" text-anchor="middle" font-size="12" fill="#333" font-family="{font}">The purple dash is drawn under the black line, so rejection stays visible.</text>'
     )
     parts.append("</svg>")
     with open(path, "w", encoding="utf-8") as handle:

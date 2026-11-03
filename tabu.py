@@ -117,6 +117,12 @@ class SearchResult:
     iterations: list
     stopped: str
     infeasible_iterations: int
+    # What the algorithm hands back. Equals best_schedule when the search saw a
+    # feasible schedule. Otherwise a Kahn order, and used_fallback is true.
+    # best_schedule stays None in that case so the search record is unchanged.
+    returned_schedule: tuple
+    returned_tardiness: int
+    used_fallback: bool
 
     @property
     def n_iterations(self):
@@ -127,6 +133,30 @@ class SearchResult:
         if not self.iterations:
             return 0.0
         return self.infeasible_iterations / len(self.iterations)
+
+
+def _whole_number(name, value):
+    if type(value) is not int:
+        raise ValueError(f"{name} must be an integer")
+    if value < 0:
+        raise ValueError(f"{name} must be non-negative")
+
+
+def _check_arguments(processing, due, x0, L, K, method, lam, weights):
+    if method not in ("rejection", "penalty"):
+        raise ValueError("method must be 'rejection' or 'penalty'")
+    if len(processing) != len(due):
+        raise ValueError("processing times and due dates have different lengths")
+    n = len(processing)
+    schedule = list(x0)
+    if len(schedule) != n or sorted(schedule) != list(range(1, n + 1)):
+        raise ValueError("x0 must be a permutation of 1..n")
+    _whole_number("L", L)
+    _whole_number("K", K)
+    if method == "penalty" and (isinstance(lam, bool) or not isinstance(lam, (int, float)) or lam <= 0):
+        raise ValueError("penalty method requires lambda > 0")
+    if weights is not None and len(weights) != n:
+        raise ValueError("weights must have one entry per job")
 
 
 def tabu_search(
@@ -146,8 +176,7 @@ def tabu_search(
     Threshold, aspiration and gbest all use that search cost. The schedule we
     keep is still the best feasible sum T, which is not always the best g'.
     """
-    if method not in ("rejection", "penalty"):
-        raise ValueError("method must be 'rejection' or 'penalty'")
+    _check_arguments(processing, due, x0, L, K, method, lam, weights)
     schedule = list(x0)
     n = len(schedule)
     if method == "rejection" and not is_feasible(schedule, edges):
@@ -278,6 +307,14 @@ def tabu_search(
         record.accepted_pair = pair
 
     infeasible_iterations = sum(1 for row in iterations if not row.feasible)
+    if best_schedule is None:
+        returned = tuple(topological_schedule(n, edges))
+        returned_tardiness = total_cost(returned, processing, due, weights)
+        used_fallback = True
+    else:
+        returned = tuple(best_schedule)
+        returned_tardiness = best_tardiness
+        used_fallback = False
     return SearchResult(
         method=method,
         best_schedule=None if best_schedule is None else tuple(best_schedule),
@@ -285,6 +322,9 @@ def tabu_search(
         iterations=iterations,
         stopped=stopped,
         infeasible_iterations=infeasible_iterations,
+        returned_schedule=returned,
+        returned_tardiness=returned_tardiness,
+        used_fallback=used_fallback,
     )
 
 
@@ -374,6 +414,12 @@ def write_trace(result, path, candidates=True):
         f"stopped={result.stopped} best_tardiness={format_number(result.best_tardiness)} "
         f"best_schedule=[{format_schedule(result.best_schedule) if result.best_schedule else '-'}]"
     )
+    if result.used_fallback:
+        lines.append(
+            "fallback=yes "
+            f"schedule=[{format_schedule(result.returned_schedule)}] "
+            f"tardiness={format_number(result.returned_tardiness)}"
+        )
     text = "\n".join(lines) + "\n"
     with open(path, "w", encoding="utf-8") as handle:
         handle.write(text)
