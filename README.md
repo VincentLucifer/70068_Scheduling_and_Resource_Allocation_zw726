@@ -2,7 +2,9 @@
 
 Single-machine tabu search for `1|prec|sum T_j` on the 31-job workflow in the specification.
 
-Python 3.10 or newer. Standard library only; there is nothing to install.
+## Requirements
+
+Python 3.10 or newer. The standard library only. There is nothing to install.
 
 ## Run
 
@@ -12,23 +14,31 @@ From this directory:
 python run_experiments.py
 ```
 
-That runs sections 3.1, 3.2 and 3.3. Each run writes one text file under `output/`. A line is one iteration: the index `k`, the schedule held at that iteration, and its total tardiness. Iteration 0 is the start. A run with limit `K` prints schedules 0 through `K`.
+This runs sections 3.1, 3.2 and 3.3 and writes one text file per run under `output/`.
 
-## Where the code sits
+## Code
 
-`instance.py` stores the processing times, the due dates, the precedence edges, and the forced initial schedule.
+`instance.py` holds the processing times, the due dates, the 38 precedence edges, and the forced initial schedule `x0`.
 
-`tabu.py` is the search. `tabu_search` receives those arrays together with the tabu length `L`, the threshold `gamma`, the iteration limit `K`, and a method, either `rejection` or `penalty`. The same file builds a feasible initial schedule by Kahn's algorithm. It also builds the earliest-due-date order, which may break precedences.
+`tabu.py` is the search. `tabu_search` takes those arrays, the tabu length `L`, the threshold `gamma`, the iteration limit `K`, and a method, either `rejection` or `penalty`. The same file builds a feasible initial schedule with Kahn's algorithm: when several jobs are ready, it takes the smallest index. It also builds the earliest-due-date order. That order can break precedences. It is the infeasible start used in section 3.3, not the feasible generator.
 
-`run_experiments.py` is the only place that chooses the settings used in sections 3.1 to 3.3.
+`run_experiments.py` is the only place that chooses the settings for sections 3.1 to 3.3.
 
-## What the output files are
+## Output
 
-- `output/3.1/`: rejection with `L = 20` and `gamma = 10`, stopped at `K = 10`, `100` and `1000`. These logs also list every neighbour that was examined. `slot` is the 1-based position of the left job in an adjacent pair. `pair` is that pair of job numbers.
-- `output/3.2/`: the same rejection search over a grid of `gamma` and `L`, with `K = 1000`. One line per iteration. `output/3.2/table_gamma_L.txt` is the summary table.
-- `output/3.3/`: the penalty method at `lambda` equal to 0.1, 1, 10, 100 and 1000, first from the forced start and then from the earliest-due-date order. `best_feasible.svg` is the plot of best feasible tardiness against iteration. The two `table_*.txt` files are the summary tables.
-- `output/summary.json`: the costs and schedules collected from the logs.
+| Path | What it is |
+| --- | --- |
+| `output/3.1/` | Rejection, `L = 20`, `gamma = 10`, stopped at `K = 10`, `100` and `1000`. Each log lists every neighbour that was examined. |
+| `output/3.2/` | The same rejection search on a grid of `gamma` and `L`, with `K = 1000`. One line per iteration. `table_gamma_L.txt` is the summary. |
+| `output/3.3/` | Penalty method at `lambda` = 0.1, 1, 10, 100 and 1000. First from the forced start, then from the earliest-due-date order. `best_feasible.svg` is the plot. `table_penalty_lambda.txt` and `table_edd_lambda.txt` are the summaries. |
+| `output/summary.json` | Costs and schedules collected from the logs. |
 
-If a penalty run never visits a feasible schedule, the best feasible record stays empty (`best_schedule=[-]`). The iteration log is still there. The next line, marked `fallback=yes`, is a Kahn schedule handed back so the returned schedule is feasible. That line was not produced by the search.
+## How to read a line
 
-The discussion of these runs is in the submitted PDF.
+Iteration 0 is the start. A run with limit `K` prints schedules 0 through `K`.
+
+A solution line gives `k`, the job order, and the total tardiness. In the section 3.1 logs, `slot` is the 1-based position of the left job in an adjacent pair, and `pair` is that pair of job numbers.
+
+If a penalty run never visits a feasible schedule, `best_schedule=[-]`. That means the best feasible record is empty. The iteration log is still there. The next line, marked `fallback=yes`, is the Kahn schedule handed back so the returned schedule is feasible. The search did not find that line.
+
+The discussion of the runs is in the submitted PDF.
