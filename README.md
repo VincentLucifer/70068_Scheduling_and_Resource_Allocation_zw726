@@ -18,7 +18,7 @@ That runs sections 3.1, 3.2 and 3.3. Each run writes one text file under `output
 
 `instance.py` stores the processing times, the due dates, the precedence edges, and the forced initial schedule.
 
-`tabu.py` is the search. `tabu_search` receives those arrays together with the tabu length `L`, the threshold `gamma`, the iteration limit `K`, and a method, either `rejection` or `penalty`. The same file also builds a feasible start by Kahn's algorithm and the earliest-due-date order.
+`tabu.py` is the search. `tabu_search` receives those arrays together with the tabu length `L`, the threshold `gamma`, the iteration limit `K`, and a method, either `rejection` or `penalty`. The same file builds a feasible initial schedule by Kahn's algorithm. It also builds the earliest-due-date order, which may break precedences.
 
 `run_experiments.py` is the only place that chooses the settings used in sections 3.1 to 3.3.
 
@@ -29,6 +29,6 @@ That runs sections 3.1, 3.2 and 3.3. Each run writes one text file under `output
 - `output/3.3/`: the penalty method at `lambda` equal to 0.1, 1, 10, 100 and 1000, first from the forced start and then from the earliest-due-date order. `best_feasible.svg` is the plot of best feasible tardiness against iteration. The two `table_*.txt` files are the summary tables.
 - `output/summary.json`: the costs and schedules collected from the logs.
 
-If a penalty run never visits a feasible schedule, the search record stays empty (`best_schedule=[-]`). The next line, marked `fallback=yes`, is a Kahn schedule handed back so the returned schedule is feasible. That line was not produced by the search.
+If a penalty run never visits a feasible schedule, the best feasible record stays empty (`best_schedule=[-]`). The iteration log is still there. The next line, marked `fallback=yes`, is a Kahn schedule handed back so the returned schedule is feasible. That line was not produced by the search.
 
 The discussion of these runs is in the submitted PDF.
