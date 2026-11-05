@@ -395,17 +395,11 @@ def write_svg(series, path):
 
 def main():
     os.makedirs(OUTPUT, exist_ok=True)
-    # spec lists 38 edges
-    if len(EDGES) != 38:
-        raise SystemExit(f"expected 38 precedences, found {len(EDGES)}")
-    # x0 has to be jobs 1..31 once each
-    if sorted(X0) != list(range(1, 32)):
-        raise SystemExit("x0 is not a permutation of 1..31")
     # rejection can't start from a broken schedule
     if not is_feasible(X0, EDGES):
         raise SystemExit("forced x0 violates a precedence")
     # a feasible start we build ourselves (3.1 still uses the given x0)
-    generated = topological_schedule(31, EDGES)
+    generated = topological_schedule(len(P), EDGES)
     if not is_feasible(generated, EDGES):
         raise SystemExit("topological initial schedule is infeasible")
     # 3.3 also starts from EDD; that one can break precedences

@@ -24,6 +24,21 @@ This runs sections 3.1, 3.2 and 3.3 and writes one text file per run under `outp
 
 `run_experiments.py` is the only place that chooses the settings for sections 3.1 to 3.3.
 
+## Another instance
+
+Jobs are numbered from 1. In `instance.py`, replace `P` (processing times), `D` (due dates), `EDGES` (pairs `(i, j)` meaning `i` finishes before `j` starts), and `x0` if a forced start is still wanted. The length of `P` is `n`. `D` and `x0` must have that length. The edges must form a directed acyclic graph. Then `python run_experiments.py` runs sections 3.1 to 3.3 on the new lists.
+
+A feasible start for any DAG is `topological_schedule(n, EDGES)` in `tabu.py`: Kahn's algorithm, smallest ready index when several jobs are available. Rejection needs a feasible start. The penalty method may start from an infeasible order; pass `method="penalty"` and `lam` greater than 0. A single run can also call `tabu_search` directly:
+
+```text
+from instance import P, D, EDGES
+from tabu import tabu_search, topological_schedule, write_trace
+
+x0 = topological_schedule(len(P), EDGES)
+result = tabu_search(P, D, EDGES, x0, L=20, gamma=10, K=1000, method="rejection")
+write_trace(result, "output/other.txt")
+```
+
 ## Output
 
 | Path | What it is |

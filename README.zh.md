@@ -26,6 +26,21 @@ python run_experiments.py
 
 `run_experiments.py` 是唯一选择 3.1 到 3.3 数值设置的地方。
 
+## 换一套数据
+
+作业从 1 编号。在 `instance.py` 里改 `P`（加工时间）、`D`（交货期）、`EDGES`（`(i, j)` 表示 `i` 必须在 `j` 开始前完成），如果还要强制起点就一并改 `x0`。`P` 的长度是 `n`。`D` 和 `x0` 必须是这个长度。前驱边必须构成有向无环图。然后 `python run_experiments.py` 会用新列表跑 3.1 到 3.3。
+
+任意有向无环图的可行起点是 `tabu.py` 里的 `topological_schedule(n, EDGES)`：Kahn 算法，多个工序同时就绪时取编号最小的。拒绝法要求起点可行。惩罚法可以从不可行顺序出发，传入 `method="penalty"` 且 `lam` 大于 0。也可以直接调用 `tabu_search` 只跑一次：
+
+```text
+from instance import P, D, EDGES
+from tabu import tabu_search, topological_schedule, write_trace
+
+x0 = topological_schedule(len(P), EDGES)
+result = tabu_search(P, D, EDGES, x0, L=20, gamma=10, K=1000, method="rejection")
+write_trace(result, "output/other.txt")
+```
+
 ## 输出
 
 | 路径 | 内容 |

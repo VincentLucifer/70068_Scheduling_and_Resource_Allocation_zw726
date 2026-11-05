@@ -39,6 +39,10 @@ The search itself does not know which coursework question is being answered. Thr
 
 \texttt{run\_experiments.py} is the only place that chooses the numerical settings. It calls the search once for each run in Sections 3.1 to 3.3 and writes one text file per call under \texttt{output/}. The summary tables and the figure are produced there from those logs.
 
+To use a different workflow, replace the lists \(P\), \(D\) and \(EDGES\) in \texttt{instance.py}, and replace \(x_0\) if a forced start is still wanted. Jobs are numbered from 1. The length of \(P\) is \(n\), \(D\) and \(x_0\) must have that length, and each edge \((i,j)\) means job \(i\) must finish before job \(j\) starts. The edges must form a directed acyclic graph. The same script then runs Sections 3.1 to 3.3 on the new lists.
+
+A feasible start for an arbitrary DAG is \texttt{topological\_schedule} in \texttt{tabu.py}: Kahn's algorithm, taking the smallest ready index when several jobs are available. Rejection requires a feasible start. The penalty method may start from an infeasible order, such as earliest due date, if \(\lambda>0\). A single run can also call \texttt{tabu\_search} with those arrays, the start, \(L\), \(\gamma\), \(K\), and the method.
+
 \begin{figure}[ht]
 \centering
 \begin{tikzpicture}[
