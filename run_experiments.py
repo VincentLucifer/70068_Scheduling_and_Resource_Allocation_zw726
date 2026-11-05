@@ -36,6 +36,7 @@ def improvements(result):
 
 
 def summarise(result):
+    """Numbers copied into summary.json and the printed tables."""
     return {
         "best_tardiness": result.best_tardiness,
         "best_schedule": None if result.best_schedule is None else list(result.best_schedule),
@@ -50,6 +51,8 @@ def summarise(result):
 
 
 def run_case(method, K, L, gamma, lam, x0, filename, candidates=True):
+    """One search and its log under output/."""
+
     result = tabu_search(
         P,              # processing times
         D,              # due dates
@@ -68,6 +71,7 @@ def run_case(method, K, L, gamma, lam, x0, filename, candidates=True):
 
 
 def run_section_3_1():
+    """Rejection from x0, L=20, gamma=10, cut off at K=10, 100 and 1000."""
     results = {}
     for K in (10, 100, 1000):
         item = run_case(
@@ -96,6 +100,8 @@ LENGTHS = [1, 2, 5, 10, 20, 40]
 
 
 def boxed(rows, align=">"):
+    """Fixed-width text table."""
+
     widths = [max(len(str(cell)) for cell in column) for column in zip(*rows)]
     if isinstance(align, str):
         align = [align] * len(widths)
@@ -144,6 +150,7 @@ def grid_table(results):
 
 
 def run_section_3_2():
+    """Rejection on the gamma and L grid, K=1000."""
     results = []
     for gamma in GAMMAS:
         for length in LENGTHS:
@@ -219,6 +226,8 @@ def edd_table(results):
 
 
 def run_section_3_3(rejection_curve, edd):
+    """Penalty from x0 and from EDD. Writes the tables and the SVG."""
+
     results = []
     curves = [("rejection", rejection_curve)]
     for lam in LAMBDAS:
@@ -270,6 +279,8 @@ def run_section_3_3(rejection_curve, edd):
 
 
 def write_svg(series, path):
+    """Best feasible tardiness against iteration. Dashed series are drawn underneath."""
+
     width, height = 880, 544
     left, right, top, bottom = 68, 24, 22, 142
     plot_w = width - left - right
@@ -394,6 +405,7 @@ def write_svg(series, path):
 
 
 def main():
+    """Run 3.1 to 3.3 on the lists in instance.py."""
     os.makedirs(OUTPUT, exist_ok=True)
     # rejection can't start from a broken schedule
     if not is_feasible(X0, EDGES):

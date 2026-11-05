@@ -4,12 +4,14 @@ from tabu import tabu_search
 
 
 def _run(p, d, w, x0, gamma, L, K):
+    """Tutorial 9-11: four jobs, no precedences, weighted tardiness."""
     return tabu_search(
         p, d, edges=[], x0=x0, L=L, gamma=gamma, K=K, method="rejection", weights=w
     )
 
 
 def _accepted(result):
+    """Schedules actually held, including the start."""
     return [row.schedule for row in result.iterations]
 
 

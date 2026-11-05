@@ -32,6 +32,7 @@ def total_cost(schedule, processing, due, weights=None):
 
 
 def positions_of(schedule):
+    """Job number to 0-based index in the permutation."""
     pos = [0] * (len(schedule) + 1)
     for index, job in enumerate(schedule):
         pos[job] = index
@@ -45,10 +46,12 @@ def violation_amounts(schedule, edges):
 
 
 def penalty(schedule, edges):
+    """Sum of positive position gaps. Zero when the schedule is feasible."""
     return sum(max(0, value) for value in violation_amounts(schedule, edges))
 
 
 def is_feasible(schedule, edges):
+    """True if every predecessor appears before its successor."""
     pos = positions_of(schedule)
     return all(pos[i] < pos[j] for i, j in edges)
 
@@ -83,6 +86,7 @@ def earliest_due_date_schedule(due):
 
 @dataclass
 class Candidate:
+    """One adjacent neighbour examined at this iteration."""
     iteration: int
     slot: int
     pair: tuple
@@ -97,6 +101,7 @@ class Candidate:
 
 @dataclass
 class Iteration:
+    """The schedule held at k, and the neighbours looked at from it."""
     k: int
     schedule: tuple
     tardiness: int
@@ -111,6 +116,7 @@ class Iteration:
 
 @dataclass
 class SearchResult:
+    """Whole run. best_* is the search record; returned_* is handed back."""
     method: str
     best_schedule: tuple | None
     best_tardiness: int | None
@@ -143,6 +149,7 @@ def _whole_number(name, value):
 
 
 def _check_arguments(processing, due, x0, L, K, method, lam, weights):
+    """x0 must be 1..n. Penalty needs lambda > 0."""
     if method not in ("rejection", "penalty"):
         raise ValueError("method must be 'rejection' or 'penalty'")
     if len(processing) != len(due):
@@ -183,6 +190,7 @@ def tabu_search(
         raise ValueError("rejection method requires a feasible initial schedule")
 
     def search_cost(seq):
+        # rejection: sum T. penalty: g' = sum T + lambda * position-gap
         base = total_cost(seq, processing, due, weights)
         if method == "penalty":
             return base + lam * penalty(seq, edges)
@@ -190,6 +198,7 @@ def tabu_search(
 
     tabu = []
     cursor = 0
+    # gbest is the search cost. best_* is feasible sum T, which can lag g'
     gbest = search_cost(schedule)
     best_schedule = list(schedule) if is_feasible(schedule, edges) else None
     best_tardiness = total_cost(schedule, processing, due, weights) if best_schedule else None
@@ -197,6 +206,7 @@ def tabu_search(
     stopped = "iteration_limit"
     n_slots = n - 1
 
+    # k=0 is x0. The loop records x0..xK, then stops (Tutorial Problem 9).
     for k in range(K + 1):
         current_cost = search_cost(schedule)
         tardiness = total_cost(schedule, processing, due, weights)
@@ -219,6 +229,7 @@ def tabu_search(
             break
 
         accepted = None
+        # first admissible adjacent swap wins; scan wraps from the last accepted slot
         for offset in range(n_slots):
             slot = (cursor + offset) % n_slots
             left = schedule[slot]
@@ -246,6 +257,7 @@ def tabu_search(
             delta = current_cost - neighbour_cost
             is_tabu = pair in tabu
             improves = neighbour_cost < gbest
+            # admissible: delta > -gamma and not tabu, or strictly better than gbest
             passes_threshold = delta > -gamma and not is_tabu
             if passes_threshold or improves:
                 decision = "accept_aspiration" if is_tabu else "accept"
@@ -291,6 +303,7 @@ def tabu_search(
         slot, pair, neighbour, neighbour_cost = accepted
         schedule = neighbour
         cursor = (slot + 1) % n_slots
+        # unordered pair; drop the old copy first so tenure restarts (Problem 11)
         if pair in tabu:
             tabu.remove(pair)
         tabu.append(pair)
@@ -307,6 +320,7 @@ def tabu_search(
         record.accepted_pair = pair
 
     infeasible_iterations = sum(1 for row in iterations if not row.feasible)
+    # spec: the returned schedule must be feasible. Kahn is only a marked fallback.
     if best_schedule is None:
         returned = tuple(topological_schedule(n, edges))
         returned_tardiness = total_cost(returned, processing, due, weights)
@@ -329,6 +343,7 @@ def tabu_search(
 
 
 def format_schedule(schedule):
+    """Jobs as a space-separated string."""
     return " ".join(str(job) for job in schedule)
 
 
@@ -360,6 +375,8 @@ def decision_text(decision):
 
 
 def format_iteration(row, method):
+    """One log line for the schedule held at k."""
+
     schedule = format_schedule(row.schedule)
     tabu = format_tabu(row.tabu)
     tardiness = format_number(row.tardiness)
@@ -379,6 +396,8 @@ def format_iteration(row, method):
 
 
 def format_candidate(cand, method):
+    """One log line for a neighbour that was examined."""
+
     schedule = format_schedule(cand.schedule)
     listed = "in_list" if cand.is_tabu else "not_in_list"
     shown = decision_text(cand.decision)
