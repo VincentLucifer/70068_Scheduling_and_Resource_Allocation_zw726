@@ -292,10 +292,11 @@ def write_svg(series, path):
     pad = (y_max - y_min) * 0.08 or 1
     y_lo, y_hi = y_min - pad, y_max + pad
 
-    def x_of(index, length):
-        if length == 1:
+    def x_of(index):
+        # one iteration scale for every curve, including a run that stops early
+        if longest <= 1:
             return left
-        return left + plot_w * index / (length - 1)
+        return left + plot_w * index / (longest - 1)
 
     def y_of(value):
         return top + plot_h * (y_hi - value) / (y_hi - y_lo)
@@ -333,7 +334,7 @@ def write_svg(series, path):
         )
     for step in range(6):
         index = round((longest - 1) * step / 5)
-        x = x_of(index, longest)
+        x = x_of(index)
         parts.append(
             f'<text x="{x:.1f}" y="{top + plot_h + 20}" text-anchor="middle" font-size="12" fill="#333" font-family="{font}">{index}</text>'
         )
@@ -342,7 +343,7 @@ def write_svg(series, path):
         for index, value in enumerate(values):
             if value is None:
                 continue
-            points.append(f"{x_of(index, len(values)):.1f},{y_of(value):.1f}")
+            points.append(f"{x_of(index):.1f},{y_of(value):.1f}")
         style = f' stroke-dasharray="{dash}"' if dash else ""
         parts.append(
             f'<polyline fill="none" stroke="{colour}" stroke-width="{stroke}" '
@@ -387,18 +388,21 @@ def write_svg(series, path):
             f'<text x="{legend_x + 28:.1f}" y="{legend_y + 4}" font-size="12" fill="#222" font-family="{font}">{label}</text>'
         )
         legend_x += item_w + gap
-    # the two curves lie on top of each other; say so, or the dash looks like a plotting error
-    note_x = left + plot_w / 2
-    note_y = legend_y + 28
-    parts.append(
-        f'<text x="{note_x}" y="{note_y}" text-anchor="middle" font-size="12" fill="#333" font-family="{font}">rejection and lambda = 1000 are identical at every iteration.</text>'
-    )
-    parts.append(
-        f'<text x="{note_x}" y="{note_y + 16}" text-anchor="middle" font-size="12" fill="#333" font-family="{font}">An infeasible swap adds 1000 and is never accepted, so the penalty search copies rejection.</text>'
-    )
-    parts.append(
-        f'<text x="{note_x}" y="{note_y + 32}" text-anchor="middle" font-size="12" fill="#333" font-family="{font}">The purple dash is drawn under the black line, so rejection stays visible.</text>'
-    )
+    # only claim the overlap when this run's curves actually match
+    by_name = {name: values for name, values in series}
+    same_curve = by_name.get("rejection") == by_name.get("penalty lambda=1000")
+    if same_curve:
+        note_x = left + plot_w / 2
+        note_y = legend_y + 28
+        parts.append(
+            f'<text x="{note_x}" y="{note_y}" text-anchor="middle" font-size="12" fill="#333" font-family="{font}">rejection and lambda = 1000 are identical at every iteration.</text>'
+        )
+        parts.append(
+            f'<text x="{note_x}" y="{note_y + 16}" text-anchor="middle" font-size="12" fill="#333" font-family="{font}">An infeasible swap adds 1000 and is never accepted, so the penalty search copies rejection.</text>'
+        )
+        parts.append(
+            f'<text x="{note_x}" y="{note_y + 32}" text-anchor="middle" font-size="12" fill="#333" font-family="{font}">The purple dash is drawn under the black line, so rejection stays visible.</text>'
+        )
     parts.append("</svg>")
     with open(path, "w", encoding="utf-8") as handle:
         handle.write("\n".join(parts))

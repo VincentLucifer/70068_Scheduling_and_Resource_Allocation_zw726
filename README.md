@@ -18,7 +18,7 @@ This runs sections 3.1, 3.2 and 3.3 and writes one text file per run under `outp
 
 ## Code
 
-`instance.py` holds the processing times, the due dates, the 38 precedence edges, and the forced initial schedule `x0`.
+`instance.py` holds the processing times, the due dates, the 38 precedence edges, and the forced initial schedule `X0`.
 
 `tabu.py` is the search. `tabu_search` takes those arrays, the tabu length `L`, the threshold `gamma`, the iteration limit `K`, and a method, either `rejection` or `penalty`. The same file builds a feasible initial schedule with Kahn's algorithm: when several jobs are ready, it takes the smallest index. It also builds the earliest-due-date order. That order can break precedences. It is the infeasible start used in section 3.3, not the feasible generator.
 
@@ -26,7 +26,7 @@ This runs sections 3.1, 3.2 and 3.3 and writes one text file per run under `outp
 
 ## Another instance
 
-Jobs are numbered from 1. In `instance.py`, replace `P` (processing times), `D` (due dates), `EDGES` (pairs `(i, j)` meaning `i` finishes before `j` starts), and `x0` if a forced start is still wanted. The length of `P` is `n`. `D` and `x0` must have that length. The edges must form a directed acyclic graph. Then `python run_experiments.py` runs sections 3.1 to 3.3 on the new lists.
+Jobs are numbered from 1. In `instance.py`, replace `P` (processing times), `D` (due dates), `EDGES` (pairs `(i, j)` meaning `i` finishes before `j` starts), and `X0` if a forced start is still wanted. The length of `P` is `n`. `D` and `X0` must have that length. The edges must form a directed acyclic graph. Then `python run_experiments.py` runs sections 3.1 to 3.3 on the new lists.
 
 A feasible start for any DAG is `topological_schedule(n, EDGES)` in `tabu.py`: Kahn's algorithm, smallest ready index when several jobs are available. Rejection needs a feasible start. The penalty method may start from an infeasible order; pass `method="penalty"` and `lam` greater than 0. A single run can also call `tabu_search` directly:
 

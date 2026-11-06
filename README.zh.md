@@ -20,7 +20,7 @@ python run_experiments.py
 
 ## 代码
 
-`instance.py` 存放加工时间、交货期、38 条前驱边，以及题目给定的初始调度 `x0`。
+`instance.py` 存放加工时间、交货期、38 条前驱边，以及题目给定的初始调度 `X0`。
 
 `tabu.py` 是搜索。`tabu_search` 接收上面这些数组，以及禁忌长度 `L`、阈值 `gamma`、迭代上限 `K`，和方法 `rejection` 或 `penalty`。同一文件用 Kahn 算法生成一个可行初始调度：多个工序同时就绪时，取编号最小的。它也生成最早交货期顺序。那个顺序可以违反前驱，是 3.3 里用的不可行起点，不是可行初始解生成器。
 
@@ -28,7 +28,7 @@ python run_experiments.py
 
 ## 换一套数据
 
-作业从 1 编号。在 `instance.py` 里改 `P`（加工时间）、`D`（交货期）、`EDGES`（`(i, j)` 表示 `i` 必须在 `j` 开始前完成），如果还要强制起点就一并改 `x0`。`P` 的长度是 `n`。`D` 和 `x0` 必须是这个长度。前驱边必须构成有向无环图。然后 `python run_experiments.py` 会用新列表跑 3.1 到 3.3。
+作业从 1 编号。在 `instance.py` 里改 `P`（加工时间）、`D`（交货期）、`EDGES`（`(i, j)` 表示 `i` 必须在 `j` 开始前完成），如果还要强制起点就一并改 `X0`。`P` 的长度是 `n`。`D` 和 `X0` 必须是这个长度。前驱边必须构成有向无环图。然后 `python run_experiments.py` 会用新列表跑 3.1 到 3.3。
 
 任意有向无环图的可行起点是 `tabu.py` 里的 `topological_schedule(n, EDGES)`：Kahn 算法，多个工序同时就绪时取编号最小的。拒绝法要求起点可行。惩罚法可以从不可行顺序出发，传入 `method="penalty"` 且 `lam` 大于 0。也可以直接调用 `tabu_search` 只跑一次：
 

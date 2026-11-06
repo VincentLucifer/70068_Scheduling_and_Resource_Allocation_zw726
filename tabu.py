@@ -92,8 +92,8 @@ class Candidate:
     pair: tuple
     schedule: tuple
     tardiness: int
-    search_cost: int | None
-    delta: int | None
+    search_cost: int | float | None
+    delta: int | float | None
     tabu_before: tuple
     is_tabu: bool
     decision: str
@@ -105,9 +105,9 @@ class Iteration:
     k: int
     schedule: tuple
     tardiness: int
-    search_cost: int
+    search_cost: int | float
     feasible: bool
-    gbest_search: int
+    gbest_search: int | float
     best_feasible: int | None
     tabu: tuple
     candidates: list = field(default_factory=list)

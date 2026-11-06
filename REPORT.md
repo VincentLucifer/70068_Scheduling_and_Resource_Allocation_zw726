@@ -195,7 +195,7 @@ Iterations 0 through 501 are infeasible. Iteration 502 is the first feasible sch
 1 6 13 7 14 18 21 23 3 4 11 10 16 20 5 22 26 2 12 17 24 28 9 8 15 19 25 27 29 30 31
 ```
 
-\(\lambda=1000\) produces the same schedule and the same iteration counts. \(\lambda\le 10\) spends all 1001 iterations infeasible and returns no feasible schedule. The initial penalised cost is \(\lambda\times 216\). For \(\lambda=10\) that is 2160, which is larger than a feasible tardiness, but the search can cut the gap while keeping tardiness near zero until \(g'\) drops below every feasible cost it might step onto. After that, entering the feasible set is an uphill move larger than \(\gamma\), and aspiration does not fire. The position-gap penalty does give a direction; with too small a weight the direction stops being worth following before the gap hits zero.
+\(\lambda=1000\) produces the same schedule and the same iteration counts. \(\lambda\le 10\) spends all 1001 iterations infeasible, so the best feasible record stays empty. The schedule handed back is the Kahn order \(1,2,\ldots,31\), tardiness 337, and it is marked as a fallback: the search never visited it. The initial penalised cost is \(\lambda\times 216\). For \(\lambda=10\) that is 2160, which is larger than a feasible tardiness, but the search can cut the gap while keeping tardiness near zero until \(g'\) drops below every feasible cost it might step onto. After that, entering the feasible set is an uphill move larger than \(\gamma\), and aspiration does not fire. The position-gap penalty does give a direction; with too small a weight the direction stops being worth following before the gap hits zero.
 
 ## Which method to use
 
