@@ -31,5 +31,4 @@
 <text x="622.8" y="464" font-size="12" fill="#222" font-family="Arial, sans-serif">lambda = 1000</text>
 <text x="462.0" y="488" text-anchor="middle" font-size="12" fill="#333" font-family="Arial, sans-serif">rejection and lambda = 1000 are identical at every iteration.</text>
 <text x="462.0" y="504" text-anchor="middle" font-size="12" fill="#333" font-family="Arial, sans-serif">An infeasible swap adds 1000 and is never accepted, so the penalty search copies rejection.</text>
-<text x="462.0" y="520" text-anchor="middle" font-size="12" fill="#333" font-family="Arial, sans-serif">The purple dash is drawn under the black line, so rejection stays visible.</text>
 </svg>

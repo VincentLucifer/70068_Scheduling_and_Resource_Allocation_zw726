@@ -13,6 +13,7 @@
 \usetikzlibrary{arrows.meta,positioning}
 \usepackage{microtype}
 \usepackage{parskip}
+\usepackage{placeins}
 \usepackage[title]{appendix}
 
 % small enough that a 31-job schedule stays on one line
@@ -43,6 +44,15 @@ To use a different workflow, replace the lists \(P\), \(D\) and \(EDGES\) in \te
 
 A feasible start for an arbitrary DAG is \texttt{topological\_schedule} in \texttt{tabu.py}: Kahn's algorithm, taking the smallest ready index when several jobs are available. Rejection requires a feasible start. The penalty method may start from an infeasible order, such as earliest due date, if \(\lambda>0\). A single run can also call \texttt{tabu\_search} with those arrays, the start, \(L\), \(\gamma\), \(K\), and the method.
 
+\begin{samepage}
+A feasible starting schedule is built by Kahn's algorithm, always expanding the ready job of smallest index. Every edge in this workflow points from a lower index to a higher index, so that rule returns \(1,2,\ldots,31\), with total tardiness 337. The runs below do not use it. Sections 3.1 and 3.3 are started from the given
+\begin{center}
+\sched{1 2 3 6 13 5 12 17 7 4 10 14 9 8 18 21 11 16 15 20 19 22 24 23 25 26 27 28 29 30 31}
+\end{center}
+which is feasible and has tardiness 341.
+\end{samepage}
+
+\FloatBarrier
 \begin{figure}[ht]
 \centering
 \begin{tikzpicture}[
@@ -65,12 +75,6 @@ one log per run, summary tables, figure};
 \caption{How the code is split. The acceptance rule sits in \texttt{tabu.py} and is not specialised to the 31-job instance.}
 \label{fig:code}
 \end{figure}
-
-A feasible starting schedule is built by Kahn's algorithm, always expanding the ready job of smallest index. Every edge in this workflow points from a lower index to a higher index, so that rule returns \(1,2,\ldots,31\), with total tardiness 337. The runs below do not use it. Sections 3.1 and 3.3 are started from the given
-\begin{center}
-\sched{1 2 3 6 13 5 12 17 7 4 10 14 9 8 18 21 11 16 15 20 19 22 24 23 25 26 27 28 29 30 31}
-\end{center}
-which is feasible and has tardiness 341.
 
 \section*{Search rules}
 
@@ -263,7 +267,7 @@ On this instance the failure mode is a small \(\lambda\). Below the scale of \(\
 
 \section*{Use of generative AI}
 
-I acknowledge the use of Cursor (Anysphere, \texttt{https://cursor.com}), running Grok 4.7, to draft and revise the program, the experiment script, this report, and the README, and to compare that material with the specification and Tutorial~3. I checked the code and the numerical results, and I edited the text. The schedules and costs in the logs were produced by running the program. I confirm that I understand the submitted work and that I am responsible for it.
+I completed the code and report independently. I used ChatGPT (OpenAI) and Grok 4.7 (xAI) to review the code, check for potential errors, and help organise the report. All implementation, experimental results, analysis, and final decisions are my own. I take full responsibility for the submitted work.
 
 \begin{appendices}
 

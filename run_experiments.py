@@ -400,9 +400,6 @@ def write_svg(series, path):
         parts.append(
             f'<text x="{note_x}" y="{note_y + 16}" text-anchor="middle" font-size="12" fill="#333" font-family="{font}">An infeasible swap adds 1000 and is never accepted, so the penalty search copies rejection.</text>'
         )
-        parts.append(
-            f'<text x="{note_x}" y="{note_y + 32}" text-anchor="middle" font-size="12" fill="#333" font-family="{font}">The purple dash is drawn under the black line, so rejection stays visible.</text>'
-        )
     parts.append("</svg>")
     with open(path, "w", encoding="utf-8") as handle:
         handle.write("\n".join(parts))
