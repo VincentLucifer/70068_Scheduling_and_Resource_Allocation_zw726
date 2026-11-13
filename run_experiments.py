@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 from instance import D, EDGES, P, X0
+from plot import BestFeasiblePlot
 from tabu import (
     earliest_due_date_schedule,
     format_schedule,
@@ -274,135 +275,8 @@ def run_section_3_3(rejection_curve, edd):
 
     svg_path = os.path.join(OUTPUT, "3.3", "best_feasible.svg")
     os.makedirs(os.path.dirname(svg_path), exist_ok=True)
-    write_svg(curves, svg_path)
+    BestFeasiblePlot().write(curves, svg_path)
     return results, edd_runs
-
-
-def write_svg(series, path):
-    """Best feasible tardiness against iteration. Dashed series are drawn underneath."""
-
-    width, height = 880, 544
-    left, right, top, bottom = 68, 24, 22, 142
-    plot_w = width - left - right
-    plot_h = height - top - bottom
-    longest = max(len(values) for _, values in series)
-    finite = [value for _, values in series for value in values if value is not None]
-    y_min = min(finite)
-    y_max = max(finite)
-    pad = (y_max - y_min) * 0.08 or 1
-    y_lo, y_hi = y_min - pad, y_max + pad
-
-    def x_of(index):
-        # one iteration scale for every curve, including a run that stops early
-        if longest <= 1:
-            return left
-        return left + plot_w * index / (longest - 1)
-
-    def y_of(value):
-        return top + plot_h * (y_hi - value) / (y_hi - y_lo)
-
-    def ticks(lo, hi):
-        span = hi - lo
-        raw = span / 4
-        mag = 10 ** int(f"{raw:.0e}".split("e")[1])
-        step = min((1, 2, 5, 10), key=lambda s: abs(s * mag - raw) if s * mag >= raw * 0.6 else 1e9)
-        step *= mag
-        start = int(lo / step) * step
-        if start < lo:
-            start += step
-        values = []
-        value = start
-        while value <= hi + 1e-6:
-            values.append(value)
-            value += step
-        return values
-
-    colours = ["#222222", "#c45c26", "#1d6a8a", "#9b2fae"]
-    dashes = ["", "", "", "7 4"]
-    font = "Arial, sans-serif"
-    parts = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}">',
-        '<rect width="100%" height="100%" fill="#ffffff"/>',
-    ]
-    for value in ticks(y_lo, y_hi):
-        y = y_of(value)
-        parts.append(
-            f'<line x1="{left}" y1="{y:.1f}" x2="{left + plot_w}" y2="{y:.1f}" stroke="#eeeeee"/>'
-        )
-        parts.append(
-            f'<text x="{left - 10}" y="{y + 4:.1f}" text-anchor="end" font-size="12" fill="#333" font-family="{font}">{value:.0f}</text>'
-        )
-    for step in range(6):
-        index = round((longest - 1) * step / 5)
-        x = x_of(index)
-        parts.append(
-            f'<text x="{x:.1f}" y="{top + plot_h + 20}" text-anchor="middle" font-size="12" fill="#333" font-family="{font}">{index}</text>'
-        )
-    def polyline(colour, dash, values, stroke):
-        points = []
-        for index, value in enumerate(values):
-            if value is None:
-                continue
-            points.append(f"{x_of(index):.1f},{y_of(value):.1f}")
-        style = f' stroke-dasharray="{dash}"' if dash else ""
-        parts.append(
-            f'<polyline fill="none" stroke="{colour}" stroke-width="{stroke}" '
-            f'stroke-linejoin="round" stroke-linecap="butt"{style} '
-            f'points="{" ".join(points)}"/>'
-        )
-
-    # the dashed copy is identical to rejection; draw it first and thicker,
-    # then the solid line on top, so the dash does not hide rejection
-    styled = list(zip(colours, dashes, series))
-    for colour, dash, (_, values) in styled:
-        if dash:
-            polyline(colour, dash, values, 6)
-    for colour, dash, (_, values) in styled:
-        if not dash:
-            polyline(colour, dash, values, 2.4)
-    box = f"{left},{top} {left + plot_w},{top} {left + plot_w},{top + plot_h} {left},{top + plot_h}"
-    parts.append(f'<polygon fill="none" stroke="#333" points="{box}"/>')
-    parts.append(
-        f'<text x="{left + plot_w / 2}" y="{top + plot_h + 36}" text-anchor="middle" font-size="13" fill="#222" font-family="{font}">iteration</text>'
-    )
-    parts.append(
-        f'<text x="16" y="{top + plot_h / 2}" text-anchor="middle" font-size="13" fill="#222" font-family="{font}" transform="rotate(-90 16 {top + plot_h / 2})">best feasible total tardiness</text>'
-    )
-    # one row under the axis, so the key does not sit on the curves
-    labels = []
-    for name, _ in series:
-        if name.startswith("penalty lambda="):
-            labels.append("lambda = " + name.split("=", 1)[1])
-        else:
-            labels.append(name)
-    gap = 28
-    widths = [22 + 8 + len(label) * 6.4 for label in labels]
-    legend_x = left + (plot_w - sum(widths) - gap * (len(labels) - 1)) / 2
-    legend_y = top + plot_h + 58
-    for colour, dash, label, item_w in zip(colours, dashes, labels, widths):
-        style = f' stroke-dasharray="{dash}"' if dash else ""
-        parts.append(
-            f'<line x1="{legend_x:.1f}" y1="{legend_y}" x2="{legend_x + 22:.1f}" y2="{legend_y}" stroke="{colour}" stroke-width="2"{style}/>'
-        )
-        parts.append(
-            f'<text x="{legend_x + 28:.1f}" y="{legend_y + 4}" font-size="12" fill="#222" font-family="{font}">{label}</text>'
-        )
-        legend_x += item_w + gap
-    # only claim the overlap when this run's curves actually match
-    by_name = {name: values for name, values in series}
-    same_curve = by_name.get("rejection") == by_name.get("penalty lambda=1000")
-    if same_curve:
-        note_x = left + plot_w / 2
-        note_y = legend_y + 28
-        parts.append(
-            f'<text x="{note_x}" y="{note_y}" text-anchor="middle" font-size="12" fill="#333" font-family="{font}">rejection and lambda = 1000 are identical at every iteration.</text>'
-        )
-        parts.append(
-            f'<text x="{note_x}" y="{note_y + 16}" text-anchor="middle" font-size="12" fill="#333" font-family="{font}">An infeasible swap adds 1000 and is never accepted, so the penalty search copies rejection.</text>'
-        )
-    parts.append("</svg>")
-    with open(path, "w", encoding="utf-8") as handle:
-        handle.write("\n".join(parts))
 
 
 def main():

@@ -20,6 +20,8 @@ from dataclasses import dataclass, field
 
 def total_cost(schedule, processing, due, weights=None):
     """Sum of weighted tardiness. No weights means w_j = 1 (the coursework)."""
+    # One machine and no idle time, so a job finishes when every job before it
+    # in this order has finished. Only the part past the due date counts.
     time = 0
     cost = 0
     for job in schedule:
@@ -58,6 +60,8 @@ def is_feasible(schedule, edges):
 
 def topological_schedule(n, edges):
     """Feasible start: Kahn, and if several jobs are ready take the smallest index."""
+    # Keep taking a job whose predecessors are already placed. pop(0) is the
+    # smallest ready index; insort puts a newly ready job back in index order.
     children = [[] for _ in range(n + 1)]
     indegree = [0] * (n + 1)
     for i, j in edges:
@@ -190,7 +194,9 @@ def tabu_search(
         raise ValueError("rejection method requires a feasible initial schedule")
 
     def search_cost(seq):
-        # rejection: sum T. penalty: g' = sum T + lambda * position-gap
+        # What the threshold and the tabu test actually compare.
+        # Rejection uses the tardiness itself. Penalty adds lambda for every
+        # position a predecessor is still behind its successor.
         base = total_cost(seq, processing, due, weights)
         if method == "penalty":
             return base + lam * penalty(seq, edges)
@@ -237,6 +243,8 @@ def tabu_search(
             pair = (left, right) if left < right else (right, left)
             neighbour = schedule[:]
             neighbour[slot], neighbour[slot + 1] = right, left
+            # Rejection does not step onto a broken order. The sweep just
+            # moves on to the next adjacent pair.
             if method == "rejection" and not is_feasible(neighbour, edges):
                 record.candidates.append(
                     Candidate(
@@ -257,7 +265,10 @@ def tabu_search(
             delta = current_cost - neighbour_cost
             is_tabu = pair in tabu
             improves = neighbour_cost < gbest
-            # admissible: delta > -gamma and not tabu, or strictly better than gbest
+            # A positive delta means the neighbour is cheaper. The threshold
+            # still allows a worsening smaller than gamma, unless the pair is
+            # tabu. Aspiration ignores that ban when the neighbour is the
+            # cheapest search cost seen on the whole run.
             passes_threshold = delta > -gamma and not is_tabu
             if passes_threshold or improves:
                 decision = "accept_aspiration" if is_tabu else "accept"
@@ -302,6 +313,8 @@ def tabu_search(
 
         slot, pair, neighbour, neighbour_cost = accepted
         schedule = neighbour
+        # Next sweep starts just to the right of the swap we took, and wraps
+        # after the last adjacent pair. Tutorial 3 does not restart at the left.
         cursor = (slot + 1) % n_slots
         # unordered pair; drop the old copy first so tenure restarts (Problem 11)
         if pair in tabu:
@@ -311,6 +324,8 @@ def tabu_search(
             del tabu[0]
         if neighbour_cost < gbest:
             gbest = neighbour_cost
+        # gbest follows the search cost. The schedule we keep is separate:
+        # only a feasible order can win it, and it is ranked by true tardiness.
         neighbour_tardiness = total_cost(schedule, processing, due, weights)
         if is_feasible(schedule, edges) and (
             best_tardiness is None or neighbour_tardiness < best_tardiness
@@ -320,7 +335,8 @@ def tabu_search(
         record.accepted_pair = pair
 
     infeasible_iterations = sum(1 for row in iterations if not row.feasible)
-    # spec: the returned schedule must be feasible. Kahn is only a marked fallback.
+    # The caller always receives a legal schedule. If the search never stood
+    # on one, this Kahn order is only a marked fallback, not a discovery.
     if best_schedule is None:
         returned = tuple(topological_schedule(n, edges))
         returned_tardiness = total_cost(returned, processing, due, weights)
@@ -417,6 +433,9 @@ def format_candidate(cand, method):
 
 def write_trace(result, path, candidates=True):
     """Write the iteration log. candidates=False drops the neighbour lines (3.2 grid)."""
+    # One line for the schedule held at k, then the neighbours looked at
+    # from it. The footer is what the search itself found. The fallback line
+    # is extra, and only appears when that record is empty.
     lines = []
     for row in result.iterations:
         lines.append(format_iteration(row, result.method))

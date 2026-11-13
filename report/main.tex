@@ -26,13 +26,13 @@
 \begin{document}
 \maketitle
 
-The problem is \(1|\mathrm{prec}|\sum_j T_j\) on the 31-job image-processing workflow in the specification. One job runs at a time, preemption is not allowed, processing times do not depend on the sequence, and a job is released as soon as its predecessors have finished. The objective is total tardiness \(T_j=\max(0,C_j-d_j)\). There are 38 direct precedences. On a single machine with no inserted idle time, a permutation respects the partial order if and only if every direct predecessor appears somewhere before its successor, so those 38 edges are the whole constraint set.
+The problem is \(1|\mathrm{prec}|\sum_j T_j\) on the 31-job image-processing workflow in the specification. One job runs at a time, preemption is not allowed, processing times do not depend on the sequence, and a job is released as soon as its predecessors have finished. The objective is to minimise \(\sum_j T_j\), where \(T_j=\max(0,C_j-d_j)\). There are 38 direct precedences. On a single machine with no inserted idle time, a permutation respects the partial order if and only if every direct predecessor appears somewhere before its successor, so those 38 edges are the whole constraint set.
 
 The sum of the processing times is 170, so every schedule has the same makespan. Eighteen of the due dates are at least 170, and those jobs are never tardy. A large part of the neighbourhood therefore has \(\Delta=0\).
 
 \section*{Code}
 
-The search itself does not know which coursework question is being answered. Three files divide that work.
+The search itself does not know which coursework question is being answered. Four files divide that work.
 
 \texttt{instance.py} stores only the specification: the processing times, the due dates, the 38 precedence edges, and the forced initial schedule \(x_0\). Changing those numbers does not require a change to the acceptance rule.
 
@@ -40,7 +40,9 @@ The search itself does not know which coursework question is being answered. Thr
 
 \texttt{run\_experiments.py} is the only place that chooses the numerical settings. It calls the search once for each run in Sections 3.1 to 3.3 and writes one text file per call under \texttt{output/}. The summary tables and the figure are produced from the same search results that are written out as those logs.
 
-To use a different workflow, replace \(P\), \(D\), \(EDGES\), and \(X0\) in \texttt{instance.py}. Jobs are numbered from 1. The length of \(P\) is \(n\), and \(D\) and \(X0\) must have that length. \(X0\) must be a permutation of \(1,\ldots,n\). Sections 3.1 and 3.3 start from it under rejection, so it must respect the new edges. Each edge \((i,j)\) means job \(i\) must finish before job \(j\) starts. The edges must form a directed acyclic graph. The same script then runs Sections 3.1 to 3.3 on the new lists.
+\texttt{plot.py} only draws that figure. \texttt{BestFeasiblePlot} receives the best feasible cost at each iteration and writes the SVG. It does not choose \(L\), \(\gamma\), or \(\lambda\), and it does not run the search.
+
+To use a different workflow, replace \(P\), \(D\), \(EDGES\), and \(X0\) in \texttt{instance.py}. Jobs are numbered from 1. The length of \(P\) is \(n\), and \(D\) and \(X0\) must have that length. \(X0\) must be a permutation of \(1,\ldots,n\). The experiment driver requires \(X0\) to be feasible because it is used by the rejection runs in Sections 3.1 and 3.2 and by the feasible-start penalty runs in Section 3.3. Each edge \((i,j)\) means job \(i\) must finish before job \(j\) starts. The edges must form a directed acyclic graph. The same script then runs Sections 3.1 to 3.3 on the new lists.
 
 A feasible start for an arbitrary DAG is \texttt{topological\_schedule} in \texttt{tabu.py}: Kahn's algorithm, taking the smallest ready index when several jobs are available. Rejection requires a feasible start. The penalty method may start from an infeasible order, such as earliest due date, if \(\lambda>0\). A single run can also call \texttt{tabu\_search} with those arrays, the start, \(L\), \(\gamma\), \(K\), and the method.
 
@@ -59,20 +61,26 @@ which is feasible and has tardiness 341.
   box/.style={draw, rounded corners=2pt, align=center, inner sep=5pt, font=\small},
   arr/.style={-{Stealth[length=2.2mm]}, semithick}
 ]
-\node[box, text width=5.6cm] (data) {\texttt{instance.py}\\[1pt]
-processing times, due dates,\\ precedences, forced \(x_0\)};
-\node[box, text width=7.4cm, below=8mm of data] (search) {\texttt{tabu.py}\\[1pt]
-\texttt{tabu\_search}: rejection or penalty\\
-Kahn start and earliest-due-date start};
-\node[box, text width=6.4cm, below=9mm of search] (run) {\texttt{run\_experiments.py}\\[1pt]
-one call for each setting in 3.1--3.3};
-\node[box, text width=6.4cm, below=9mm of run] (out) {\texttt{output/}\\[1pt]
-one log per run, summary tables, figure};
-\draw[arr] (data) -- (search) node[midway, right, font=\scriptsize] {data};
-\draw[arr] (search) -- (run);
-\draw[arr] (run) -- (out);
+\node[box, text width=8.0cm] (data) {\texttt{instance.py}\\[1pt]
+processing times, due dates, precedences, forced \(x_0\)};
+\node[box, text width=8.0cm, below=6mm of data] (run) {\texttt{run\_experiments.py}\\[1pt]
+select settings for 3.1--3.3; call search; summarise results};
+\node[box, text width=6.3cm, below left=10mm and 1mm of run.south] (search) {\texttt{tabu.py}\\[1pt]
+rejection or penalty search; initial schedules; log writer};
+\node[box, text width=6.3cm, below right=10mm and 1mm of run.south] (plot) {\texttt{plot.py}\\[1pt]
+\texttt{BestFeasiblePlot}: draw supplied best-feasible curves};
+\node[box, text width=6.3cm, below=9mm of search] (logs) {\texttt{output/}\\[1pt]
+iteration logs in section folders; summary tables; \texttt{summary.json}};
+\node[box, text width=6.3cm, below=9mm of plot] (svg) {\texttt{output/3.3/best\_feasible.svg}\\[1pt]
+convert separately to \texttt{report/best\_feasible.pdf}};
+\draw[arr] (data) -- (run) node[midway, right, font=\scriptsize] {input data};
+\draw[arr] ([xshift=-17mm]run.south) -- (search.north) node[midway, left, font=\scriptsize] {search calls};
+\draw[arr] ([xshift=17mm]run.south) -- (plot.north) node[midway, right, font=\scriptsize] {curve data};
+\draw[arr] (search) -- (logs) node[midway, left, font=\scriptsize] {logs};
+\draw[arr] (run.west) -| ([xshift=-4mm]logs.west) -- (logs.west);
+\draw[arr] (plot) -- (svg) node[midway, right, font=\scriptsize] {SVG};
 \end{tikzpicture}
-\caption{How the code is split. The acceptance rule sits in \texttt{tabu.py} and is not specialised to the 31-job instance.}
+\caption{Responsibilities of the four code files. The experiment driver calls the search and plotting modules. Tables and JSON summaries are built by the driver; SVG-to-PDF conversion is a separate report preparation step.}
 \label{fig:code}
 \end{figure}
 
@@ -86,7 +94,7 @@ A neighbour that swaps jobs \(i\) and \(j\) is admissible when
 \]
 or when its search cost is strictly smaller than the best search cost seen so far. \(\Delta\) is the current search cost minus the neighbour's search cost, as in the lecture pseudocode. The second test is the aspiration criterion. It overrides the tabu list, and the accepted pair is still written into the list. If the pair is already present, the old copy is removed first, so the tenure restarts. Problem~11 is the check for that restart: without it, the search cycles between \sched{1 4 3 2} and \sched{4 1 3 2}.
 
-The tabu list stores unordered job pairs, not positions, and it keeps the \(L\) most recently accepted pairs. Reported tardiness is an integer, and so is the rejection search cost. For that cost, \(\Delta>-\gamma\) allows a worsening of at most \(\gamma-1\). In particular \(\gamma=0\) accepts only a strict improvement, while \(\gamma=1\) also accepts a move that leaves the cost unchanged. The penalty search cost \(g'\) adds \(\lambda\) times an integer gap, so it is an integer only when \(\lambda\) is an integer.
+The tabu list stores unordered job pairs, not positions, and it keeps the \(L\) most recently accepted pairs. Reported tardiness is an integer, and so is the rejection search cost. For that cost, \(\Delta>-\gamma\) allows a worsening of at most \(\gamma-1\). In particular \(\gamma=0\) accepts only a strict improvement, while \(\gamma=1\) also accepts a move that leaves the cost unchanged. For integer \(\lambda\), the penalised cost is integer-valued. For non-integer \(\lambda\), it may be fractional.
 
 Iteration 0 is the initial schedule. Each accepted move adds one to the iteration index, and the search stops when the index reaches \(K\). A run with parameter \(K\) therefore reports schedules \(x_0,\ldots,x_K\). That is the range printed for Problem~9, whose solution table ends at solution index 3 and does not explore the neighbourhood of that solution. The lecture line \texttt{until k > K} performs one extra sweep if \(k\) counts only the passes through the loop; the worked table fixes the count used here. The search also stops immediately if a full sweep of \(n-1\) neighbours is inadmissible. A neighbour is inadmissible when it is tabu and fails aspiration, when it fails the threshold, or when the rejection method skips it. The best feasible schedule recorded is the one of smallest true tardiness seen on the run, which is not always the last schedule. If the search never visits a feasible schedule, that record stays empty. The schedule handed back is then a Kahn order, marked as a fallback, and the search did not find it.
 
@@ -133,10 +141,12 @@ The \(K=100\) schedule is
 \begin{center}
 \sched{1 5 7 3 10 14 12 2 8 6 13 18 16 9 4 11 20 21 23 22 26 15 24 28 19 25 17 27 29 30 31}.
 \end{center}
+\begin{samepage}
 The \(K=1000\) schedule is
 \begin{center}
 \sched{1 7 6 13 14 2 3 5 8 9 12 4 10 16 18 21 23 11 20 17 22 26 15 19 25 27 29 24 28 30 31}.
 \end{center}
+\end{samepage}
 
 Appendix~\ref{app:opening} records iterations 0 to 10 in the lecture table. A numbered row is the schedule held at that iteration. A row with no solution index was examined and not accepted. The cost is underlined when that row is the accepted schedule. \(\mathcal{T}\) is the list in force when the row was examined, before the accepted pair is inserted, as in the Tutorial~3 tables. The log line for the same iteration prints the list after that insertion. A tick means the swapped pair is in the tabu list. The first transposition, of jobs 1 and 2, is skipped because job 1 must precede job 2. The transposition of jobs 2 and 3 has \(\Delta=0\) and is accepted. Iterations 1 to 8 keep sliding job 2 to the right at \(\Delta=0\). At iteration 9 that slide swaps jobs 2 and 14 and the tardiness falls from 341 to 335. The full neighbour lists, including every later iteration, are in \texttt{output/3.1/rejection\_L20\_gamma10\_K1000.txt}.
 
@@ -187,10 +197,12 @@ Entries in Table~\ref{tab:grid} are the best feasible tardiness.
 \end{tabular}
 \end{table}
 
-The best cost found is 158. One schedule that attains it, from \(L=1\), \(\gamma=1\), is
+\begin{samepage}
+The lowest total tardiness found among the 48 tested parameter combinations is 158. One schedule that attains it, from \(L=1\), \(\gamma=1\), is
 \begin{center}
 \sched{1 7 14 6 5 13 18 21 3 4 23 11 10 16 20 22 26 2 12 17 8 9 15 19 25 27 29 24 28 30 31}.
 \end{center}
+\end{samepage}
 The same cost is reached for every \(L\) at \(\gamma=1\), and again at \(L=20\), \(\gamma=5\). Those runs produce four distinct permutations, so 158 is not a single isolated schedule. Logs are \texttt{output/3.2/}\allowbreak\texttt{grid\_L*\_gamma*.txt}.
 
 On this instance \(\gamma\) and \(L\) do not act independently, and neither should be pushed up by default.
@@ -206,8 +218,6 @@ The sweep does not choose the best neighbour. It takes the first pair whose dete
 A longer tabu list limits the damage of those accepted deteriorations, but only after it is long enough to matter. For \(\gamma\ge 10\), the columns \(L=1,2,5,10\) are identical, and \(L=20\) then \(L=40\) steadily improve them (260, then 196, then 178 at the large thresholds; 198, then 188, then 178 at \(\gamma=10\)). A longer list keeps recently exchanged pairs forbidden for more accepted moves. One positional sweep need not try all 30 slots before it accepts, so list length alone does not decide what the next sweep can restore.
 
 The effect is not monotone at a tight threshold. At \(\gamma=5\), \(L=20\) reaches 158 and stops at iteration 303, while \(L=40\) stops at iteration 240 with the worse cost 168. The extra forbidden pairs have cut off the moves that the shorter memory was still using.
-
-The setting in Section~3.1, \(L=20\) and \(\gamma=10\), lands at 188. On this instance that is a middling choice: the threshold accepts deteriorations of up to 9, and the memory is long enough to avoid the 260 region but not tight enough to reach 158.
 
 \section*{3.3 Penalty against rejection}
 
@@ -239,7 +249,7 @@ The rejection run from Section~3.1 has best tardiness 188 and no infeasible iter
 \label{fig:curves}
 \end{figure}
 
-For \(\lambda=0.1\) and \(\lambda=1\) the only feasible schedule ever visited is \(x_0\). The curve stays at 341. An adjacent swap that breaks one edge adds \(\lambda\) to \(g'\) while changing tardiness by at most \(p_a+p_b\). Both jobs change completion time by the other's processing time, and nothing else moves. With \(\lambda\le 1\) and \(\gamma=10\), breaking one edge changes \(g'\) by \(\lambda\), so \(\Delta=-\lambda\) still satisfies \(\Delta>-\gamma\). The first infeasible pair in the sweep is accepted at once. Later sweeps do the same: the first pair that passes the threshold stays infeasible, and the sweep does not continue to a feasible neighbour. On these two runs the only feasible schedule visited is \(x_0\).
+For \(\lambda=0.1\) and \(\lambda=1\), the only feasible schedule visited is \(x_0\), so the best feasible curve remains at 341. From a feasible schedule, an adjacent swap that violates a precedence adds \(\lambda\) to the penalty term; the total change in \(g'\) also includes the change in tardiness. For the first swap, of jobs 1 and 2, tardiness remains 341 and the penalty increases from 0 to \(\lambda\). Thus \(\Delta=-\lambda>-10\), and the infeasible neighbour is accepted. The logs show that neither run subsequently returns to feasibility.
 
 \(\lambda=10\) follows the rejection improvements through iteration 20, down to 300. Iterations 0 through 20 are feasible and iterations 21 through 1000 are all infeasible, so the curve is flat after 300. A single broken adjacent edge now adds exactly 10. Combined with \(\Delta>-10\), an infeasible swap is accepted only when it strictly reduces tardiness. The first such move is taken at iteration 20, and the search does not return to a feasible schedule.
 
@@ -259,11 +269,11 @@ Iterations 0 through 501 are infeasible. Iteration 502 is the first feasible sch
 
 \section*{Which method to use}
 
-On this workflow, use rejection when a feasible schedule is already in hand and staying feasible is cheap. An adjacent swap is cheap to test for a broken precedence, and rejection then spends every iteration on the cost that is actually being reported. It cannot be started from the earliest-due-date order.
+The penalty weight \(\lambda\) controls the trade-off between reducing tardiness and correcting precedence violations. From the prescribed feasible start, \(\lambda=0.1\) and \(1\) leave the best feasible tardiness at 341, while \(\lambda=10\) improves it to 300 before the search remains infeasible. With \(\lambda=100\) and \(1000\), every visited schedule is feasible and the trajectory matches rejection, reaching 188. The weight should therefore be considered together with the change in tardiness, the change in constraint violation, and the threshold \(\gamma\).
 
-Use the penalty method on this workflow when the start is infeasible, or when the feasible set is hard to stay inside. It is only a substitute for rejection if \(\lambda\) is large enough that a violated edge is worse, under \(g'\), than the deteriorations \(\gamma\) is willing to accept. Here that begins at \(\lambda=100\) for a feasible start: the run copies rejection and finishes at 188. The same weight, started from the infeasible earliest-due-date order, finishes at 179, which is better than the forced feasible start. So the value of the penalty method on this instance is not that it searches the feasible set differently. It is that it can walk into the feasible set from a seed rejection is not allowed to use.
+For this instance, rejection is a suitable choice when a feasible start is available and precedence checks are inexpensive. It avoids spending iterations on infeasible schedules and requires no penalty weight. Penalty search is useful when the available starting order is infeasible, or when allowing temporary violations provides useful search routes. From the unmodified EDD order, \(\lambda=100\) first reaches feasibility at iteration 502 and finds tardiness 179 at iteration 786. The tested weights \(\lambda\le 10\) never reach a feasible schedule.
 
-On this instance the failure mode is a small \(\lambda\). Below the scale of \(\sum T_j\), infeasible schedules win the penalised comparison, and the feasible record freezes at the last feasible schedule seen, or stays empty if none was seen. The cost handed back is not worse than leaving \(x_0\) unchanged. From \(x_0\) the record stays at 341. From the earliest-due-date order the marked fallback has tardiness 337. The weight has to be read against both \(\gamma\) and the size of a one-step gap, not chosen as a generic large constant.
+The EDD result of 179 improves on rejection's 188 under the fixed settings \(L=20\) and \(\gamma=10\), but does not improve on the best rejection result of 158 found in Section~3.2. These experiments therefore show a benefit from allowing an infeasible starting order, rather than establishing that penalty search generally outperforms rejection.
 
 \section*{Use of generative AI}
 
@@ -278,6 +288,7 @@ The neighbours that were turned down sit under the solution they were examined f
 
 \input{opening.tex}
 
+\clearpage
 \section{Schedules where the best tardiness improved}
 \label{app:newbest}
 
