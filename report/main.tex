@@ -61,26 +61,25 @@ which is feasible and has tardiness 341.
   box/.style={draw, rounded corners=2pt, align=center, inner sep=5pt, font=\small},
   arr/.style={-{Stealth[length=2.2mm]}, semithick}
 ]
-\node[box, text width=8.0cm] (data) {\texttt{instance.py}\\[1pt]
-processing times, due dates, precedences, forced \(x_0\)};
-\node[box, text width=8.0cm, below=6mm of data] (run) {\texttt{run\_experiments.py}\\[1pt]
-select settings for 3.1--3.3; call search; summarise results};
-\node[box, text width=6.3cm, below left=10mm and 1mm of run.south] (search) {\texttt{tabu.py}\\[1pt]
-rejection or penalty search; initial schedules; log writer};
-\node[box, text width=6.3cm, below right=10mm and 1mm of run.south] (plot) {\texttt{plot.py}\\[1pt]
-\texttt{BestFeasiblePlot}: draw supplied best-feasible curves};
-\node[box, text width=6.3cm, below=9mm of search] (logs) {\texttt{output/}\\[1pt]
-iteration logs in section folders; summary tables; \texttt{summary.json}};
-\node[box, text width=6.3cm, below=9mm of plot] (svg) {\texttt{output/3.3/best\_feasible.svg}\\[1pt]
-convert separately to \texttt{report/best\_feasible.pdf}};
-\draw[arr] (data) -- (run) node[midway, right, font=\scriptsize] {input data};
-\draw[arr] ([xshift=-17mm]run.south) -- (search.north) node[midway, left, font=\scriptsize] {search calls};
-\draw[arr] ([xshift=17mm]run.south) -- (plot.north) node[midway, right, font=\scriptsize] {curve data};
-\draw[arr] (search) -- (logs) node[midway, left, font=\scriptsize] {logs};
-\draw[arr] (run.west) -| ([xshift=-4mm]logs.west) -- (logs.west);
-\draw[arr] (plot) -- (svg) node[midway, right, font=\scriptsize] {SVG};
+\node[box, text width=6.6cm] (data) {\texttt{instance.py}\\[1pt]
+Input data};
+\node[box, text width=6.6cm, below=7mm of data] (run) {\texttt{run\_experiments.py}\\[1pt]
+Configure and run experiments};
+\node[box, text width=6.6cm, below=7mm of run] (search) {\texttt{tabu.py}\\[1pt]
+Execute tabu search};
+\node[box, text width=6.6cm, below=12mm of search] (out) {\texttt{output/}\\[1pt]
+Execution logs, tables and figures};
+\node[box, text width=3.6cm, right=28mm of search] (plot) {\texttt{plot.py}\\[1pt]
+Auxiliary plotting};
+\draw[arr] (data) -- (run);
+\draw[arr] (run) -- (search);
+\draw[arr] (search) -- (out);
+\draw[arr, dashed] (search.east) -- (plot.west)
+  node[midway, above, align=center, font=\scriptsize] {Best feasible\\history};
+\draw[arr, dashed] (plot.south) |- (out.east)
+  node[pos=0.75, below, font=\scriptsize] {Comparison curve};
 \end{tikzpicture}
-\caption{Responsibilities of the four code files. The experiment driver calls the search and plotting modules. Tables and JSON summaries are built by the driver; SVG-to-PDF conversion is a separate report preparation step.}
+\caption{Main experiment workflow (solid arrows) and auxiliary plotting (dashed arrows). Arrows show workflow and data flow. The experiment driver collects the search results, writes the summary tables, and calls \texttt{plot.py} with the best feasible history.}
 \label{fig:code}
 \end{figure}
 
@@ -277,7 +276,7 @@ The EDD result of 179 improves on rejection's 188 under the fixed settings \(L=2
 
 \section*{Use of generative AI}
 
-I completed the code and report independently. I used ChatGPT (OpenAI) and Grok 4.7 (xAI) to review the code, check for potential errors, and help organise the report. All implementation, experimental results, analysis, and final decisions are my own. I take full responsibility for the submitted work.
+I completed the code and report independently. I used ChatGPT (OpenAI) and Grok 4.7 (xAI) to help organise the code, check for potential errors, and check the report for grammatical errors. All implementation, experimental results, analysis, and final decisions are my own. I take full responsibility for the submitted work.
 
 \begin{appendices}
 
