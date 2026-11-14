@@ -48,38 +48,30 @@ write_trace(result, "output/other.txt")
 | 路径 | 内容 |
 | --- | --- |
 | `output/3.1/` | 拒绝法，`L = 20`，`gamma = 10`，分别在 `K = 10`、`100`、`1000` 停下。日志里列出检查过的每一个邻居。 |
-| `output/3.2/` | 同一拒绝法，在 `gamma` 和 `L` 的网格上跑，`K = 1000`。每次迭代一行。`table_gamma_L.txt` 是汇总表。 |
+| `output/3.2/` | 同一拒绝法，在 `gamma` 和 `L` 的网格上跑，`K = 1000`。每份日志记录每次迭代的调度和代价、所有检查过的邻居及其处理结果，以及最终结果。`table_gamma_L.txt` 是汇总表。 |
 | `output/3.3/` | 惩罚法，`lambda` 取 0.1、1、10、100、1000。先从给定的初始调度出发，再从最早交货期顺序出发。`best_feasible.svg` 是图。`table_penalty_lambda.txt` 和 `table_edd_lambda.txt` 是汇总表。 |
 | `output/summary.json` | 直接从搜索结果汇总的代价和调度。 |
 
-## 怎么读一行
+## 阅读运行日志
 
-第 0 次迭代是初始调度。搜索会记录到第 `K` 次迭代，除非此前已经没有可接受的邻居而提前停止。
+每条 `k=...` 记录给出当前工序顺序（`schedule`）及其总拖期（`tardiness`）。`k=0` 是初始调度。搜索在第 `K` 次迭代停止；如果此前已没有可接受的邻居，则提前停止。
 
-一行解给出 `k`、工序顺序和总延误。3.1 的日志里，`slot` 是相邻交换对左边那个工序的位置，从 1 起算；`pair` 是这一对工序号。
+三个实验部分都包含邻居记录，描述进入下一次迭代前检查过的交换。`slot` 是左侧工序的位置，从 1 开始计数；`pair` 是参与交换的两个工序编号。`decision` 说明该交换被接受、被拒绝，还是因违反前驱约束而跳过。一旦接受某个邻居，搜索就进入下一次迭代，不再检查本轮剩余的邻居。
 
-如果一次惩罚法搜索从未遇到可行调度，则 `best_schedule=[-]`。这表示最优可行记录是空的。迭代日志仍然在。下一行标成 `fallback=yes`，是交回去的 Kahn 调度，用来保证返回的调度可行。搜索没有找到这一行。
+`gbest` 是截至当前迭代的历史最小搜索代价：拒绝法使用总拖期，惩罚法使用含惩罚项的代价。惩罚法日志中的 `best_feasible` 单独记录历史最佳可行总拖期。
 
-对这些运行的讨论在提交的 PDF 里。
+惩罚法日志区分三个数值：
 
-## 报告与 Overleaf
+- `tardiness`：当前调度的总拖期，不包含惩罚项。
+- `search_cost`：总拖期加上前驱约束惩罚，用于评价交换。
+- `best_feasible`：截至当前迭代访问过的可行调度中的最小总拖期；`-` 表示尚未访问过可行调度。
 
-Python 搜索只用标准库。准备报告是单独的步骤：`run_experiments.py` 调用 `plot.py` 中的 `BestFeasiblePlot` 生成 `output/3.3/best_feasible.svg`，而 `report/main.tex` 引用的是 `report/best_feasible.pdf`。运行实验不会自动更新这个 PDF。
+如果搜索始终没有访问过可行调度，末尾会显示 `best_schedule=[-]`。下一条 `fallback=yes` 记录给出由 Kahn 算法生成的可行顺序，而不是搜索找到的解。
 
-如果已有 SVG，可以安装可选的转换包，在仓库根目录执行以下命令，不必重跑搜索：
+## 图片生成
 
-```text
-python -m pip install reportlab svglib
-python -c "from svglib.svglib import svg2rlg; from reportlab.graphics import renderPDF; renderPDF.drawToFile(svg2rlg('output/3.3/best_feasible.svg'), 'report/best_feasible.pdf')"
-```
+运行 `python run_experiments.py` 也会生成 `output/3.3/best_feasible.svg`。脚本收集每次迭代的历史最佳可行总拖期，将这些记录传给 `plot.py` 中的 `BestFeasiblePlot`，由它仅使用 Python 标准库写出 SVG。
 
-将 `report/` 下的四个文件上传到 Overleaf 项目的同一目录：
+图中比较拒绝法与 `lambda = 0.1`、`10`、`1000` 的惩罚法结果。横轴是迭代编号，纵轴是截至当前迭代找到的最佳可行总拖期，不包含惩罚项。水平段表示这些迭代中没有找到更好的可行调度。
 
-```text
-main.tex
-opening.tex
-newbests.tex
-best_feasible.pdf
-```
-
-主文件设为 `main.tex`，编译器选择 pdfLaTeX，然后重新编译。代码结构图使用 TikZ 写在 `main.tex` 中，会随编译更新。下载最终 PDF 前检查两张图、表格引用和分页。如果更新已有 Overleaf 项目，先下载源文件备份，再替换文件。
+使用浏览器打开 SVG 文件即可查看图片。

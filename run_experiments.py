@@ -163,7 +163,7 @@ def run_section_3_2():
                 lam=0.0,
                 x0=X0,
                 filename=f"3.2/grid_L{length}_gamma{gamma}.txt",
-                candidates=False,
+                candidates=True,
             )
             item["L"] = length
             item["gamma"] = gamma

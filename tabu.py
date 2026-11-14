@@ -432,7 +432,7 @@ def format_candidate(cand, method):
 
 
 def write_trace(result, path, candidates=True):
-    """Write the iteration log. candidates=False drops the neighbour lines (3.2 grid)."""
+    """Write the iteration log; candidates controls whether neighbour details are included."""
     # One line for the schedule held at k, then the neighbours looked at
     # from it. The footer is what the search itself found. The fallback line
     # is extra, and only appears when that record is empty.
