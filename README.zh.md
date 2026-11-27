@@ -1,8 +1,14 @@
 # 70068 Scheduling and Resource Allocation
 
+[English](README.md) | **简体中文**
+
 单机禁忌搜索，求解题目中 31 个工序的 `1|prec|sum T_j`。
 
-英文说明在 `README.md`，和本文件逐段对应。两份以后一起改。本文件不放进提交用的 ZIP。
+英文说明在 [README.md](README.md)，和本文件逐段对应。两份以后一起改。本文件不放进提交用的 ZIP。
+
+## 课程报告
+
+[批改后的课程报告（PDF）](report/zw726.pdf)
 
 ## 环境
 

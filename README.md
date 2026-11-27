@@ -1,6 +1,12 @@
 # 70068 Scheduling and Resource Allocation
 
+**English** | [简体中文](README.zh.md)
+
 Single-machine tabu search for `1|prec|sum T_j` on the 31-job workflow in the specification.
+
+## Coursework report
+
+[Marked coursework report (PDF)](report/zw726.pdf)
 
 ## Requirements
 
